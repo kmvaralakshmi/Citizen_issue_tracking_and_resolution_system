@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Issue Tracking System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        
+        <!-- ==================== LOGIN PAGE ==================== -->
+        <div id="loginPage" class="page">
+            <div class="auth-container">
+                <div class="auth-card">
+                    <div class="auth-header">
+                        <h1>🏛️ Citizen Issue Tracking</h1>
+                        <p>Efficient Civic Issue Management System</p>
+                    </div>
+
+                    <div class="auth-tabs">
+                        <button class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+                        <button class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+                    </div>
+
+                    <!-- LOGIN FORM -->
+                    <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="loginEmail" placeholder="your@email.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="loginPassword" placeholder="Password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                        <div id="loginError" class="error-message"></div>
+                    </form>
+
+                    <!-- REGISTER FORM -->
+                    <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="registerName" placeholder="Your Name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="registerEmail" placeholder="your@email.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="registerPhone" placeholder="+91 98765 43210" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="registerPassword" placeholder="Password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" id="registerConfirm" placeholder="Confirm Password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Role</label>
+                            <select id="registerRole" required>
+                                <option value="CITIZEN">Citizen</option>
+                                <option value="ADMIN">Admin</option>
+                                <option value="DEPARTMENT_HEAD">Supervisor</option>
+                                <option value="FIELD_OFFICER">Field Officer</option>
+                                <option value="CONTRACTOR">Contractor</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Register</button>
+                        <div id="registerError" class="error-message"></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DASHBOARD WRAPPER ==================== -->
+        <div id="dashboardPage" class="page hidden">
+            <!-- NAVBAR -->
+            <nav class="navbar">
+                <div class="navbar-left">
+                    <h2 class="logo">🏛️ CITS</h2>
+                    <span id="pageTitle" class="page-title">Dashboard</span>
+                </div>
+                <div class="navbar-right">
+                    <span id="userDisplay" class="user-info"></span>
+                    <button class="notification-btn" onclick="toggleNotifications()">🔔 <span id="notifCount" class="badge">0</span></button>
+                    <button class="btn btn-secondary" onclick="logout()">Logout</button>
+                </div>
+            </nav>
+
+            <!-- NOTIFICATIONS PANEL -->
+            <div id="notificationsPanel" class="notifications-panel hidden">
+                <div class="notifications-header">Notifications</div>
+                <div id="notificationsList" class="notifications-list">
+                    <p class="empty">No notifications</p>
+                </div>
+            </div>
+
+            <div class="dashboard-layout">
+                <!-- SIDEBAR -->
+                <aside class="sidebar">
+                    <div class="menu-section" id="menuCitizen">
+                        <h4>Citizen</h4>
+                        <button class="menu-item active" onclick="goToPage('citizen-home')">📊 Dashboard</button>
+                        <button class="menu-item" onclick="goToPage('citizen-report')">➕ Report Issue</button>
+                        <button class="menu-item" onclick="goToPage('citizen-track')">📋 My Issues</button>
+                        <button class="menu-item" onclick="goToPage('citizen-history')">📜 History</button>
+                    </div>
+
+                    <div class="menu-section" id="menuAdmin" style="display:none;">
+                        <h4>Admin</h4>
+                        <button class="menu-item" onclick="goToPage('admin-home')">📊 Dashboard</button>
+                        <button class="menu-item" onclick="goToPage('admin-verify')">✔ Verify Issues</button>
+                        <button class="menu-item" onclick="goToPage('admin-users')">👥 Manage Users</button>
+                        <button class="menu-item" onclick="goToPage('admin-reports')">📈 Reports</button>
+                    </div>
+
+                    <div class="menu-section" id="menuSupervisor" style="display:none;">
+                        <h4>Supervisor</h4>
+                        <button class="menu-item" onclick="goToPage('supervisor-home')">📊 Dashboard</button>
+                        <button class="menu-item" onclick="goToPage('supervisor-assigned')">📋 Assigned Issues</button>
+                        <button class="menu-item" onclick="goToPage('supervisor-escalations')">⚠️ Escalations</button>
+                        <button class="menu-item" onclick="goToPage('supervisor-officers')">👷 Officer Management</button>
+                    </div>
+
+                    <div class="menu-section" id="menuOfficer" style="display:none;">
+                        <h4>Field Officer</h4>
+                        <button class="menu-item" onclick="goToPage('officer-home')">📊 Dashboard</button>
+                        <button class="menu-item" onclick="goToPage('officer-tasks')">📋 My Tasks</button>
+                        <button class="menu-item" onclick="goToPage('officer-update')">🔧 Update Status</button>
+                    </div>
+
+                    <div class="menu-section" id="menuContractor" style="display:none;">
+                        <h4>Contractor</h4>
+                        <button class="menu-item" onclick="goToPage('contractor-home')">📊 Dashboard</button>
+                        <button class="menu-item" onclick="goToPage('contractor-orders')">📋 Work Orders</button>
+                        <button class="menu-item" onclick="goToPage('contractor-upload')">📤 Upload Report</button>
+                    </div>
+                </aside>
+
+                <!-- MAIN CONTENT -->
+                <main class="main-content">
+
+                    <!-- ==================== CITIZEN PAGES ==================== -->
+                    <section id="citizen-home" class="page-content active">
+                        <h2>Dashboard</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card" onclick="filterCitizenIssuesByStatus('all')" style="cursor: pointer;">
+                                <div class="stat-icon">📋</div>
+                                <div class="stat-label">Total Issues</div>
+                                <div class="stat-value" id="statTotal">0</div>
+                            </div>
+                            <div class="stat-card open" onclick="filterCitizenIssuesByStatus('open')" style="cursor: pointer;">
+                                <div class="stat-icon">🟡</div>
+                                <div class="stat-label">Open Issues</div>
+                                <div class="stat-value" id="statOpen">0</div>
+                            </div>
+                            <div class="stat-card resolved" onclick="filterCitizenIssuesByStatus('resolved')" style="cursor: pointer;">
+                                <div class="stat-icon">✅</div>
+                                <div class="stat-label">Resolved</div>
+                                <div class="stat-value" id="statResolved">0</div>
+                            </div>
+                            <div class="stat-card escalated" onclick="filterCitizenIssuesByStatus('escalated')" style="cursor: pointer;">
+                                <div class="stat-icon">⚠️</div>
+                                <div class="stat-label">Escalated</div>
+                                <div class="stat-value" id="statEscalated">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="citizen-report" class="page-content hidden">
+                        <h2>Report New Issue</h2>
+                        <form class="form-large" onsubmit="handleReportIssue(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Issue Type</label>
+                                    <select id="issueType" required onchange="toggleCustomIssueType()">
+                                        <option value="">Loading categories...</option>
+                                    </select>
+                                    <input type="text" id="customIssueType" placeholder="Enter issue type" style="display: none; margin-top: 10px;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Priority</label>
+                                    <select id="issuePriority" required>
+                                        <option value="LOW">Low</option>
+                                        <option value="MEDIUM" selected>Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Description</label>
+                                <textarea id="issueDescription" placeholder="Describe the issue..." required></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Image</label>
+                                <div class="file-upload" id="reportImageUpload">
+                                    <input type="file" id="issueImage" accept="image/*">
+                                    <span>📷 Click to upload or drag image</span>
+                                </div>
+                                <div id="imagePreviewContainer" style="margin-top: 15px; display: none;">
+                                    <img id="imagePreview" style="max-width: 200px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                                    <button type="button" class="btn btn-secondary" onclick="clearImagePreview()" style="margin-top: 10px; margin-left: 10px;">Remove Image</button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">Submit Issue</button>
+                            <div id="reportSuccess" class="success-message"></div>
+                            <div id="reportError" class="error-message"></div>
+                        </form>
+                    </section>
+
+                    <section id="citizen-track" class="page-content hidden">
+                        <h2>My Issues</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Priority</th>
+                                        <th>Date</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="citizenIssuesTable">
+                                    <tr><td colspan="6" class="text-center">No issues found</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="citizen-history" class="page-content hidden">
+                        <h2>Issue History</h2>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Issue ID</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="citizenHistoryTable">
+                                <tr><td colspan="6" class="text-center">No history found</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+
+                    <!-- Issue Detail Modal -->
+                    <div id="issueDetailModal" class="modal hidden">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 id="modalTitle">Issue Details</h3>
+                                <button type="button" class="btn-close" onclick="closeIssueDetail()">&times;</button>
+                            </div>
+                            <div class="modal-body" id="modalBody">
+                                <!-- Details will be populated here -->
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeIssueDetail()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== ADMIN PAGES ==================== -->
+                    <section id="admin-home" class="page-content hidden">
+                        <h2>Admin Dashboard</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card" onclick="filterAdminIssuesByStatus('all')" style="cursor: pointer;">
+                                <div class="stat-icon">📋</div>
+                                <div class="stat-label">Total Issues</div>
+                                <div class="stat-value" id="adminStatTotal">0</div>
+                            </div>
+                            <div class="stat-card warning" onclick="filterAdminIssuesByStatus('pending')" style="cursor: pointer;">
+                                <div class="stat-icon">⏳</div>
+                                <div class="stat-label">Pending Verification</div>
+                                <div class="stat-value" id="adminStatPending">0</div>
+                            </div>
+                            <div class="stat-card danger" onclick="filterAdminIssuesByStatus('verified')" style="cursor: pointer;">
+                                <div class="stat-icon">✔️</div>
+                                <div class="stat-label">Verified</div>
+                                <div class="stat-value" id="adminStatVerified">0</div>
+                            </div>
+                            <div class="stat-card escalated" onclick="filterAdminIssuesByStatus('escalated')" style="cursor: pointer;">
+                                <div class="stat-icon">⚠️</div>
+                                <div class="stat-label">Escalated</div>
+                                <div class="stat-value" id="adminStatEscalated">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="admin-verify" class="page-content hidden">
+                        <h2>Verify & Assign Issues</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Priority</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminVerifyTable">
+                                    <tr><td colspan="5" class="text-center">No issues to verify</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="admin-users" class="page-content hidden">
+                        <h2>Manage Users</h2>
+                        <button class="btn btn-primary" style="margin-bottom: 20px;">+ Add New User</button>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminUsersTable">
+                                    <tr><td colspan="5" class="text-center">No users found</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="admin-reports" class="page-content hidden">
+                        <h2>Reports & Analytics</h2>
+                        <div class="reports-grid">
+                            <div class="report-card">
+                                <h4>Issues by Department</h4>
+                                <div id="chartDept" class="chart-placeholder">📊 Chart</div>
+                            </div>
+                            <div class="report-card">
+                                <h4>Resolution Time</h4>
+                                <div id="chartTime" class="chart-placeholder">📊 Chart</div>
+                            </div>
+                            <div class="report-card">
+                                <h4>Status Distribution</h4>
+                                <div id="chartStatus" class="chart-placeholder">📊 Chart</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ==================== SUPERVISOR PAGES ==================== -->
+                    <section id="supervisor-home" class="page-content hidden">
+                        <h2>Supervisor Dashboard</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-icon">📋</div>
+                                <div class="stat-label">Assigned Issues</div>
+                                <div class="stat-value" id="supStatAssigned">0</div>
+                            </div>
+                            <div class="stat-card warning">
+                                <div class="stat-icon">⚠️</div>
+                                <div class="stat-label">Escalations</div>
+                                <div class="stat-value" id="supStatEscalated">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">👷</div>
+                                <div class="stat-label">Active Officers</div>
+                                <div class="stat-value" id="supStatOfficers">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="supervisor-assigned" class="page-content hidden">
+                        <h2>Assigned Issues</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Priority</th>
+                                        <th>Officer</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supAssignedTable">
+                                    <tr><td colspan="6" class="text-center">No assigned issues</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="supervisor-escalations" class="page-content hidden">
+                        <h2>Escalated Issues</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Reason</th>
+                                        <th>Days Pending</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supEscalatedTable">
+                                    <tr><td colspan="5" class="text-center highlight-red">No escalations</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="supervisor-officers" class="page-content hidden">
+                        <h2>Officer Management</h2>
+                        <div class="officers-grid" id="officersGrid">
+                            <p class="text-center">No officers</p>
+                        </div>
+                    </section>
+
+                    <!-- ==================== OFFICER PAGES ==================== -->
+                    <section id="officer-home" class="page-content hidden">
+                        <h2>Field Officer Dashboard</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card warning">
+                                <div class="stat-icon">📋</div>
+                                <div class="stat-label">Pending Tasks</div>
+                                <div class="stat-value" id="offStatPending">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">🔄</div>
+                                <div class="stat-label">In Progress</div>
+                                <div class="stat-value" id="offStatProgress">0</div>
+                            </div>
+                            <div class="stat-card resolved">
+                                <div class="stat-icon">✅</div>
+                                <div class="stat-label">Completed</div>
+                                <div class="stat-value" id="offStatCompleted">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="officer-tasks" class="page-content hidden">
+                        <h2>My Tasks</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Location</th>
+                                        <th>Description</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="offTasksTable">
+                                    <tr><td colspan="5" class="text-center">No tasks assigned</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="officer-update" class="page-content hidden">
+                        <h2>Update Issue Status</h2>
+                        <form class="form-large" onsubmit="handleUpdateStatus(event)">
+                            <div class="form-group">
+                                <label>Select Issue</label>
+                                <select id="updateIssueId" required>
+                                    <option value="">Choose an issue</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>New Status</label>
+                                <select id="updateStatus" required>
+                                    <option value="IN_PROGRESS">🔄 In Progress</option>
+                                    <option value="RESOLVED">✅ Resolved</option>
+                                    <option value="NEED_CONTRACTOR">🏗 Need Contractor</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Remarks</label>
+                                <textarea id="updateRemarks" placeholder="Add your remarks..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Update Status</button>
+                        </form>
+                    </section>
+
+                    <!-- ==================== CONTRACTOR PAGES ==================== -->
+                    <section id="contractor-home" class="page-content hidden">
+                        <h2>Contractor Dashboard</h2>
+                        <div class="stats-grid">
+                            <div class="stat-card warning">
+                                <div class="stat-icon">📋</div>
+                                <div class="stat-label">Active Orders</div>
+                                <div class="stat-value" id="conStatActive">0</div>
+                            </div>
+                            <div class="stat-card resolved">
+                                <div class="stat-icon">✅</div>
+                                <div class="stat-label">Completed</div>
+                                <div class="stat-value" id="conStatCompleted">0</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="contractor-orders" class="page-content hidden">
+                        <h2>Work Orders</h2>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="conOrdersTable">
+                                    <tr><td colspan="5" class="text-center">No work orders</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="contractor-upload" class="page-content hidden">
+                        <h2>Upload Completion Report</h2>
+                        <form class="form-large" onsubmit="handleUploadReport(event)">
+                            <div class="form-group">
+                                <label>Select Work Order</label>
+                                <select id="reportOrderId" required>
+                                    <option value="">Choose an order</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Completion Images</label>
+                                <div class="file-upload multi">
+                                    <input type="file" id="completionImages" accept="image/*" multiple>
+                                    <span>📷 Upload completion photos</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Completion Report</label>
+                                <textarea id="completionReport" placeholder="Describe the work completed..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit Report</button>
+                        </form>
+                    </section>
+
+                </main>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
