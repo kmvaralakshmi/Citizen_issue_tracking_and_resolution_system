@@ -45,6 +45,10 @@ public class Complaint {
     @JoinColumn(name = "closed_by")
     private User closedBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "resolved_by")
+    private User resolvedBy;
+
     @Column(name = "title", nullable = false)
     private String title;
 
@@ -59,6 +63,9 @@ public class Complaint {
 
     @Column(name = "longitude", precision = 10, scale = 7)
     private BigDecimal longitude;
+
+    @Column(name = "image", columnDefinition = "LONGTEXT")
+    private String image;
 
     @Column(name = "priority")
     private String priority;
@@ -134,6 +141,14 @@ public class Complaint {
         this.closedBy = closedBy;
     }
 
+    public User getResolvedBy() {
+        return resolvedBy;
+    }
+
+    public void setResolvedBy(User resolvedBy) {
+        this.resolvedBy = resolvedBy;
+    }
+
     public String getTitle() {
         return title;
     }
@@ -172,6 +187,14 @@ public class Complaint {
 
     public void setLongitude(BigDecimal longitude) {
         this.longitude = longitude;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
     }
 
     public String getPriority() {

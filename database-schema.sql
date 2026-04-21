@@ -48,13 +48,14 @@ CREATE TABLE complaints (
     verified_by BIGINT NULL,
     assigned_by BIGINT NULL,
     closed_by BIGINT NULL,
+    resolved_by BIGINT NULL,
     title VARCHAR(180) NOT NULL,
     description TEXT NOT NULL,
     address_text VARCHAR(255),
     latitude DECIMAL(10,7),
     longitude DECIMAL(10,7),
     priority ENUM('LOW','MEDIUM','HIGH','CRITICAL') DEFAULT 'MEDIUM',
-    current_status ENUM('REPORTED','VERIFIED','ASSIGNED','IN_PROGRESS','RESOLVED','CLOSED','ESCALATED') DEFAULT 'REPORTED',
+    current_status VARCHAR(50) DEFAULT 'REPORTED',
     reported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     verified_at TIMESTAMP NULL,
     resolved_at TIMESTAMP NULL,
@@ -65,13 +66,14 @@ CREATE TABLE complaints (
     CONSTRAINT fk_complaint_department FOREIGN KEY (department_id) REFERENCES departments(department_id),
     CONSTRAINT fk_complaint_verified_by FOREIGN KEY (verified_by) REFERENCES users(user_id),
     CONSTRAINT fk_complaint_assigned_by FOREIGN KEY (assigned_by) REFERENCES users(user_id),
-    CONSTRAINT fk_complaint_closed_by FOREIGN KEY (closed_by) REFERENCES users(user_id)
+    CONSTRAINT fk_complaint_closed_by FOREIGN KEY (closed_by) REFERENCES users(user_id),
+    CONSTRAINT fk_complaint_resolved_by FOREIGN KEY (resolved_by) REFERENCES users(user_id)
 );
 
 CREATE TABLE complaint_attachments (
     attachment_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     complaint_id BIGINT NOT NULL,
-    file_url VARCHAR(300) NOT NULL,
+    file_url LONGTEXT NOT NULL,
     file_type VARCHAR(50),
     uploaded_by BIGINT NOT NULL,
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -97,8 +99,8 @@ CREATE TABLE status_history (
     history_id BIGINT PRIMARY KEY AUTO_INCREMENT,
     complaint_id BIGINT NOT NULL,
     changed_by_user_id BIGINT NOT NULL,
-    from_status ENUM('REPORTED','VERIFIED','ASSIGNED','IN_PROGRESS','RESOLVED','CLOSED','ESCALATED') NULL,
-    to_status ENUM('REPORTED','VERIFIED','ASSIGNED','IN_PROGRESS','RESOLVED','CLOSED','ESCALATED') NOT NULL,
+    from_status VARCHAR(50) NULL,
+    to_status VARCHAR(50) NOT NULL,
     change_note VARCHAR(255),
     changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_status_history_complaint FOREIGN KEY (complaint_id) REFERENCES complaints(complaint_id) ON DELETE CASCADE,

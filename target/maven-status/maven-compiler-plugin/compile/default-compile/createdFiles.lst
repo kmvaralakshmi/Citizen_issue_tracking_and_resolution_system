@@ -26,6 +26,7 @@ com\ooad\citizenissue\controller\CategoryDTO.class
 com\ooad\citizenissue\dto\InspectionRemarkResponse.class
 com\ooad\citizenissue\dto\CreateEscalationRequest.class
 com\ooad\citizenissue\model\Department.class
+com\ooad\citizenissue\controller\UserController.class
 com\ooad\citizenissue\CitizenIssueTrackingApplication.class
 com\ooad\citizenissue\dto\EscalationResponse.class
 com\ooad\citizenissue\model\Role.class
@@ -37,6 +38,7 @@ com\ooad\citizenissue\repository\NotificationRepository.class
 com\ooad\citizenissue\model\User.class
 com\ooad\citizenissue\repository\AssignmentRepository.class
 com\ooad\citizenissue\repository\StatusHistoryRepository.class
+com\ooad\citizenissue\controller\UserController$UserDTO.class
 com\ooad\citizenissue\repository\EscalationRepository.class
 com\ooad\citizenissue\dto\CreateAssignmentRequest.class
 com\ooad\citizenissue\dto\GeneratePerformanceReportRequest.class

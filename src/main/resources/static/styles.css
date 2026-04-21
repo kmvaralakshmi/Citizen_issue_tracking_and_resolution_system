@@ -431,6 +431,10 @@ html, body {
     border-top-color: var(--warning);
 }
 
+.stat-card.rejected {
+    border-top-color: #9f1239;
+}
+
 .stat-icon {
     font-size: 28px;
     margin-bottom: 8px;
@@ -676,6 +680,11 @@ html, body {
 .status-escalated {
     background: #fee2e2;
     color: #991b1b;
+}
+
+.status-rejected {
+    background: #ffe4e6;
+    color: #9f1239;
 }
 
 .priority-high {

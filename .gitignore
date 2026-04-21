@@ -1,0 +1,108 @@
+# Python Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+*.iws
+*.ipr
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle/
+build/
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# Java
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS
+.DS_Store
+Thumbs.db
+.directory
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Log Files
+logs/
+*.log
+log/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+mysql-data/
+
+# Temporary Files
+tmp/
+temp/
+*.tmp
+
+# Node Modules (if used)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Package Lock Files
+package-lock.json
+yarn.lock
+
+# Build Artifacts
+dist/
+build/
+out/
+
+# Test Coverage
+coverage/
+.coverage
+htmlcov/
+
+# Stray Files
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# Optional npm cache directory
+.npm
+
+# IDEs specific
+nbproject/
+.nb-gradle/
+.gradle/

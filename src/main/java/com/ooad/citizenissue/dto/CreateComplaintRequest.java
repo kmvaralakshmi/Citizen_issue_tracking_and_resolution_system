@@ -28,6 +28,8 @@ public class CreateComplaintRequest {
 
     private String priority;
 
+    private String image;
+
     public Long getCitizenId() {
         return citizenId;
     }
@@ -98,5 +100,13 @@ public class CreateComplaintRequest {
 
     public void setPriority(String priority) {
         this.priority = priority;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
     }
 }

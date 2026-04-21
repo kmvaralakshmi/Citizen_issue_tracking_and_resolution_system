@@ -19,10 +19,13 @@ public class ComplaintResponse {
     private BigDecimal longitude;
     private String priority;
     private String currentStatus;
+    private Long assignedBy;
+    private String assignedByName;
     private LocalDateTime reportedAt;
     private LocalDateTime verifiedAt;
     private LocalDateTime resolvedAt;
     private LocalDateTime closedAt;
+    private String image;
 
     public Long getComplaintId() {
         return complaintId;
@@ -136,6 +139,22 @@ public class ComplaintResponse {
         this.currentStatus = currentStatus;
     }
 
+    public Long getAssignedBy() {
+        return assignedBy;
+    }
+
+    public void setAssignedBy(Long assignedBy) {
+        this.assignedBy = assignedBy;
+    }
+
+    public String getAssignedByName() {
+        return assignedByName;
+    }
+
+    public void setAssignedByName(String assignedByName) {
+        this.assignedByName = assignedByName;
+    }
+
     public LocalDateTime getReportedAt() {
         return reportedAt;
     }
@@ -166,5 +185,13 @@ public class ComplaintResponse {
 
     public void setClosedAt(LocalDateTime closedAt) {
         this.closedAt = closedAt;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
     }
 }

@@ -18,8 +18,10 @@ import com.ooad.citizenissue.repository.ComplaintCategoryRepository;
 import com.ooad.citizenissue.service.ComplaintService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -84,6 +86,22 @@ public class ComplaintController {
         return ResponseEntity.ok(complaintService.updateComplaintStatus(complaintId, request));
     }
 
+    @PatchMapping("/{complaintId}/supervisor")
+    public ResponseEntity<ComplaintResponse> assignSupervisor(
+            @PathVariable Long complaintId,
+            @RequestParam Long supervisorUserId,
+            @RequestParam Long assignedByUserId) {
+        return ResponseEntity.ok(complaintService.assignSupervisor(complaintId, supervisorUserId, assignedByUserId));
+    }
+
+    @PatchMapping("/{complaintId}/department-head")
+    public ResponseEntity<ComplaintResponse> assignDepartmentHead(
+            @PathVariable Long complaintId,
+            @RequestParam Long departmentHeadUserId,
+            @RequestParam Long assignedByUserId) {
+        return ResponseEntity.ok(complaintService.assignSupervisor(complaintId, departmentHeadUserId, assignedByUserId));
+    }
+
     @PostMapping("/{complaintId}/assignments")
     public ResponseEntity<AssignmentResponse> assignComplaint(
             @PathVariable Long complaintId,
@@ -141,6 +159,35 @@ public class ComplaintController {
             @PathVariable Long complaintId,
             @RequestParam Long requesterUserId) {
         return ResponseEntity.ok(complaintService.getStatusHistoryByComplaint(complaintId, requesterUserId));
+    }
+
+    @DeleteMapping("/{complaintId}")
+    public ResponseEntity<String> deleteComplaint(@PathVariable Long complaintId) {
+        complaintService.deleteComplaint(complaintId);
+        return ResponseEntity.ok("Complaint deleted successfully");
+    }
+
+    @PatchMapping("/{complaintId}/escalate")
+    public ResponseEntity<ComplaintResponse> escalateComplaint(
+            @PathVariable Long complaintId,
+            @RequestParam Long citizenId) {
+        return ResponseEntity.ok(complaintService.escalateComplaintByCitizen(complaintId, citizenId));
+    }
+
+    @PatchMapping("/{complaintId}/close")
+    public ResponseEntity<ComplaintResponse> closeComplaint(
+            @PathVariable Long complaintId,
+            @RequestParam Long citizenId) {
+        return ResponseEntity.ok(complaintService.closeComplaintByCitizen(complaintId, citizenId));
+    }
+
+    @PatchMapping("/{complaintId}/reopen")
+    public ResponseEntity<ComplaintResponse> reopenComplaint(
+            @PathVariable Long complaintId,
+            @RequestParam Long citizenId,
+            @RequestBody Map<String, String> body) {
+        String reason = body.get("reason");
+        return ResponseEntity.ok(complaintService.reopenComplaintByCitizen(complaintId, citizenId, reason));
     }
 }
 

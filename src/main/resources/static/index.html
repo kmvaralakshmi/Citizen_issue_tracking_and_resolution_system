@@ -64,7 +64,7 @@
                             <select id="registerRole" required>
                                 <option value="CITIZEN">Citizen</option>
                                 <option value="ADMIN">Admin</option>
-                                <option value="DEPARTMENT_HEAD">Supervisor</option>
+                                <option value="DEPARTMENT_HEAD">Department Head</option>
                                 <option value="FIELD_OFFICER">Field Officer</option>
                                 <option value="CONTRACTOR">Contractor</option>
                             </select>
@@ -107,37 +107,39 @@
                         <button class="menu-item active" onclick="goToPage('citizen-home')">📊 Dashboard</button>
                         <button class="menu-item" onclick="goToPage('citizen-report')">➕ Report Issue</button>
                         <button class="menu-item" onclick="goToPage('citizen-track')">📋 My Issues</button>
-                        <button class="menu-item" onclick="goToPage('citizen-history')">📜 History</button>
+                        <button class="menu-item" onclick="goToPage('common-reports')">📈 Reports</button>
                     </div>
 
                     <div class="menu-section" id="menuAdmin" style="display:none;">
                         <h4>Admin</h4>
                         <button class="menu-item" onclick="goToPage('admin-home')">📊 Dashboard</button>
                         <button class="menu-item" onclick="goToPage('admin-verify')">✔ Verify Issues</button>
+                        <button class="menu-item" onclick="goToPage('admin-verified')">✅ Verified Issues</button>
                         <button class="menu-item" onclick="goToPage('admin-users')">👥 Manage Users</button>
-                        <button class="menu-item" onclick="goToPage('admin-reports')">📈 Reports</button>
+                        <button class="menu-item" onclick="goToPage('common-reports')">📈 Reports</button>
                     </div>
 
-                    <div class="menu-section" id="menuSupervisor" style="display:none;">
-                        <h4>Supervisor</h4>
+                    <div class="menu-section" id="menuDepartmentHead" style="display:none;">
+                        <h4>Department Head</h4>
                         <button class="menu-item" onclick="goToPage('supervisor-home')">📊 Dashboard</button>
                         <button class="menu-item" onclick="goToPage('supervisor-assigned')">📋 Assigned Issues</button>
-                        <button class="menu-item" onclick="goToPage('supervisor-escalations')">⚠️ Escalations</button>
+                        <button class="menu-item" onclick="goToPage('supervisor-escalations')">⚠️ Escalated Issues</button>
                         <button class="menu-item" onclick="goToPage('supervisor-officers')">👷 Officer Management</button>
+                        <button class="menu-item" onclick="goToPage('common-reports')">📈 Reports</button>
                     </div>
 
                     <div class="menu-section" id="menuOfficer" style="display:none;">
                         <h4>Field Officer</h4>
                         <button class="menu-item" onclick="goToPage('officer-home')">📊 Dashboard</button>
                         <button class="menu-item" onclick="goToPage('officer-tasks')">📋 My Tasks</button>
-                        <button class="menu-item" onclick="goToPage('officer-update')">🔧 Update Status</button>
+                        <button class="menu-item" onclick="goToPage('common-reports')">📈 Reports</button>
                     </div>
 
                     <div class="menu-section" id="menuContractor" style="display:none;">
                         <h4>Contractor</h4>
                         <button class="menu-item" onclick="goToPage('contractor-home')">📊 Dashboard</button>
                         <button class="menu-item" onclick="goToPage('contractor-orders')">📋 Work Orders</button>
-                        <button class="menu-item" onclick="goToPage('contractor-upload')">📤 Upload Report</button>
+                        <button class="menu-item" onclick="goToPage('common-reports')">📈 Reports</button>
                     </div>
                 </aside>
 
@@ -195,6 +197,27 @@
                             <div class="form-group">
                                 <label>Description</label>
                                 <textarea id="issueDescription" placeholder="Describe the issue..." required></textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Location/Address</label>
+                                    <input type="text" id="issueAddress" placeholder="Street address or location name" required>
+                                </div>
+                                <div class="form-group">
+                                    <button type="button" class="btn btn-secondary" onclick="captureGPSLocation()" style="margin-top: 24px;">📍 Get My Location</button>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Latitude</label>
+                                    <input type="text" id="issueLatitude" placeholder="Auto-filled" readonly style="background: #f5f5f5;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Longitude</label>
+                                    <input type="text" id="issueLongitude" placeholder="Auto-filled" readonly style="background: #f5f5f5;">
+                                </div>
                             </div>
 
                             <div class="form-group">
@@ -255,6 +278,30 @@
                         </table>
                     </section>
 
+                    <section id="common-reports" class="page-content hidden">
+                        <h2>Reports</h2>
+                        <div class="report-card" style="margin-bottom: 20px;">
+                            <div id="commonReportsSummary">Loading reports...</div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Department</th>
+                                        <th>Current Status</th>
+                                        <th>Lifecycle</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="commonReportsTable">
+                                    <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     <!-- Issue Detail Modal -->
                     <div id="issueDetailModal" class="modal hidden">
                         <div class="modal-content">
@@ -267,6 +314,49 @@
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" onclick="closeIssueDetail()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Verify & Assign Modal -->
+                    <div id="adminVerifyModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 800px;">
+                            <div class="modal-header">
+                                <h3 id="verifyModalTitle">Verify Issue</h3>
+                                <button type="button" class="btn-close" onclick="closeAdminVerifyModal()">&times;</button>
+                            </div>
+                            <div class="modal-body" id="verifyIssueDetails" style="max-height: 70vh; overflow-y: auto;">
+                                <!-- Details will be populated here -->
+                            </div>
+                            <div class="modal-footer">
+                                <button id="adminVerifyRejectBtn" type="button" class="btn btn-danger" onclick="rejectIssue()">❌ Reject</button>
+                                <button id="adminVerifyActionBtn" type="button" class="btn btn-primary" onclick="approveAndAssignIssue()">✅ Verify Issue</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assign to Department Head Modal -->
+                    <div id="assignDeptHeadModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <div class="modal-header">
+                                <h3>Assign to Department Head</h3>
+                                <button type="button" class="btn-close" onclick="closeAssignModal()">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Select Department Head</label>
+                                    <select id="assignDeptHeadSelect" required>
+                                        <option value="">Loading department heads...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Assignment Notes</label>
+                                    <textarea id="assignmentNotes" placeholder="Any special instructions..." style="height: 100px;"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="submitDeptHeadAssignment()">Assign</button>
                             </div>
                         </div>
                     </div>
@@ -290,6 +380,16 @@
                                 <div class="stat-label">Verified</div>
                                 <div class="stat-value" id="adminStatVerified">0</div>
                             </div>
+                            <div class="stat-card" onclick="filterAdminIssuesByStatus('assigned')" style="cursor: pointer;">
+                                <div class="stat-icon">👤</div>
+                                <div class="stat-label">Assigned</div>
+                                <div class="stat-value" id="adminStatAssigned">0</div>
+                            </div>
+                            <div class="stat-card rejected" onclick="filterAdminIssuesByStatus('rejected')" style="cursor: pointer;">
+                                <div class="stat-icon">❌</div>
+                                <div class="stat-label">Rejected</div>
+                                <div class="stat-value" id="adminStatRejected">0</div>
+                            </div>
                             <div class="stat-card escalated" onclick="filterAdminIssuesByStatus('escalated')" style="cursor: pointer;">
                                 <div class="stat-icon">⚠️</div>
                                 <div class="stat-label">Escalated</div>
@@ -299,7 +399,12 @@
                     </section>
 
                     <section id="admin-verify" class="page-content hidden">
-                        <h2>Verify & Assign Issues</h2>
+                        <h2>Verify Issues</h2>
+                        <div class="filter-bar" style="margin-bottom: 20px; display: flex; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="filterAdminVerifyByStatus('REPORTED')">Pending Verification</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifyByStatus('REJECTED')">Rejected (Re-Verify)</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifyByStatus('ESCALATED')">Escalated</button>
+                        </div>
                         <div class="table-container">
                             <table class="data-table">
                                 <thead>
@@ -308,11 +413,41 @@
                                         <th>Type</th>
                                         <th>Location</th>
                                         <th>Priority</th>
+                                        <th>Status</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="adminVerifyTable">
-                                    <tr><td colspan="5" class="text-center">No issues to verify</td></tr>
+                                    <tr><td colspan="6" class="text-center">No issues to verify</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section id="admin-verified" class="page-content hidden">
+                        <h2>Verified & Assigned Issues</h2>
+                        <div class="filter-bar" style="margin-bottom: 20px; display: flex; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="filterAdminVerifiedByStatus('VERIFIED')">Verified (Pending Assign)</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifiedByStatus('ASSIGNED_TO_DEPARTMENT_HEAD')">Assigned to Dept Head</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifiedByStatus('ASSIGNED_TO_FIELD_OFFICER')">Assigned to Field Officer</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifiedByStatus('IN_PROGRESS')">In Progress</button>
+                            <button class="btn btn-secondary" onclick="filterAdminVerifiedByStatus('all')">All</button>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Assigned To</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminVerifiedTable">
+                                    <tr><td colspan="7" class="text-center">No verified issues</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -359,19 +494,34 @@
 
                     <!-- ==================== SUPERVISOR PAGES ==================== -->
                     <section id="supervisor-home" class="page-content hidden">
-                        <h2>Supervisor Dashboard</h2>
+                        <h2>📊 Department Head Dashboard</h2>
                         <div class="stats-grid">
-                            <div class="stat-card">
+                            <div class="stat-card" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('TOTAL')">
                                 <div class="stat-icon">📋</div>
+                                <div class="stat-label">Total Issues</div>
+                                <div class="stat-value" id="supStatTotal">0</div>
+                            </div>
+                            <div class="stat-card" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('ASSIGNED')">
+                                <div class="stat-icon">👤</div>
                                 <div class="stat-label">Assigned Issues</div>
                                 <div class="stat-value" id="supStatAssigned">0</div>
                             </div>
-                            <div class="stat-card warning">
+                            <div class="stat-card warning" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('ASSIGNED_OFFICER')">
+                                <div class="stat-icon">🧰</div>
+                                <div class="stat-label">Assigned to Officer</div>
+                                <div class="stat-value" id="supStatInProgress">0</div>
+                            </div>
+                            <div class="stat-card danger" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('ESCALATED')">
                                 <div class="stat-icon">⚠️</div>
-                                <div class="stat-label">Escalations</div>
+                                <div class="stat-label">Escalated Issues</div>
                                 <div class="stat-value" id="supStatEscalated">0</div>
                             </div>
-                            <div class="stat-card">
+                            <div class="stat-card success" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('RESOLVED')">
+                                <div class="stat-icon">✅</div>
+                                <div class="stat-label">Resolved</div>
+                                <div class="stat-value" id="supStatResolved">0</div>
+                            </div>
+                            <div class="stat-card" style="cursor: pointer;" onclick="onDepartmentHeadStatClick('OFFICERS')">
                                 <div class="stat-icon">👷</div>
                                 <div class="stat-label">Active Officers</div>
                                 <div class="stat-value" id="supStatOfficers">0</div>
@@ -380,68 +530,258 @@
                     </section>
 
                     <section id="supervisor-assigned" class="page-content hidden">
-                        <h2>Assigned Issues</h2>
+                        <h2>📋 Pending Issues (Assign to Field Officer)</h2>
+                        <div class="filter-section">
+                            <input type="text" id="supSearchIssue" placeholder="Search Issue ID..." class="search-input" onkeyup="filterSupervisorIssues()">
+                            <select id="supFilterPriority" class="filter-select" onchange="filterSupervisorIssues()">
+                                <option value="">All Priorities</option>
+                                <option value="HIGH">🔴 High</option>
+                                <option value="MEDIUM">🟡 Medium</option>
+                                <option value="LOW">🟢 Low</option>
+                            </select>
+                            <select id="supFilterStatus" class="filter-select" onchange="filterSupervisorIssues()">
+                                <option value="">All Status</option>
+                                <option value="VERIFIED">Verified</option>
+                                <option value="ASSIGNED_TO_DEPARTMENT_HEAD">Assigned to Department Head</option>
+                                <option value="ASSIGNED_TO_FIELD_OFFICER">Assigned to Field Officer</option>
+                                <option value="IN_PROGRESS">In Progress</option>
+                                <option value="RESOLVED">Resolved</option>
+                            </select>
+                        </div>
                         <div class="table-container">
                             <table class="data-table">
                                 <thead>
                                     <tr>
                                         <th>Issue ID</th>
-                                        <th>Type</th>
+                                        <th>Category</th>
                                         <th>Priority</th>
-                                        <th>Officer</th>
+                                        <th>Assigned Officer</th>
                                         <th>Status</th>
-                                        <th>Action</th>
+                                        <th>Reported</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="supAssignedTable">
-                                    <tr><td colspan="6" class="text-center">No assigned issues</td></tr>
+                                    <tr><td colspan="7" class="text-center">Loading...</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </section>
 
                     <section id="supervisor-escalations" class="page-content hidden">
-                        <h2>Escalated Issues</h2>
+                        <h2>⚠️ Escalated Issues</h2>
+                        <div class="highlight-section highlight-red">
+                            <p style="margin: 0;">These issues require immediate attention!</p>
+                        </div>
                         <div class="table-container">
                             <table class="data-table">
                                 <thead>
                                     <tr>
                                         <th>Issue ID</th>
-                                        <th>Type</th>
+                                        <th>Category</th>
                                         <th>Reason</th>
+                                        <th>Current Officer</th>
                                         <th>Days Pending</th>
-                                        <th>Action</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="supEscalatedTable">
-                                    <tr><td colspan="5" class="text-center highlight-red">No escalations</td></tr>
+                                    <tr><td colspan="6" class="text-center">No escalated issues</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </section>
 
                     <section id="supervisor-officers" class="page-content hidden">
-                        <h2>Officer Management</h2>
-                        <div class="officers-grid" id="officersGrid">
-                            <p class="text-center">No officers</p>
+                        <h2>👷 Officer Management</h2>
+                        <div class="filter-section">
+                            <input type="text" id="supOfficerSearch" placeholder="Search officer..." class="search-input" onkeyup="filterSupervisorOfficers()">
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Officer Name</th>
+                                        <th>Email</th>
+                                        <th>Assigned Issues</th>
+                                        <th>Workload Status</th>
+                                        <th>Department</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supOfficersTable">
+                                    <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
                         </div>
                     </section>
+
+                    <section id="supervisor-reports" class="page-content hidden">
+                        <h2>📈 Reports & Analytics</h2>
+                        <div class="reports-grid">
+                            <div class="report-card">
+                                <h3>Issues per Officer</h3>
+                                <div id="officerStatsReport">Loading...</div>
+                            </div>
+                            <div class="report-card">
+                                <h3>Resolution Time Stats</h3>
+                                <div id="resolutionStatsReport">Loading...</div>
+                            </div>
+                            <div class="report-card">
+                                <h3>Issue Status Breakdown</h3>
+                                <div id="statusBreakdownReport">Loading...</div>
+                            </div>
+                            <div class="report-card">
+                                <h3>Priority Distribution</h3>
+                                <div id="priorityDistReport">Loading...</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Issue Detail Modal for Supervisor -->
+                    <div id="supervisorIssueDetailModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+                            <div class="modal-header">
+                                <h3 id="supIssueTitle">Issue Details</h3>
+                                <button type="button" class="btn-close" onclick="closeSupervisorIssueModal()">&times;</button>
+                            </div>
+                            <div class="modal-body" id="supIssueDetailContent">
+                                <!-- Content populated by JS -->
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeSupervisorIssueModal()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="officerDetailModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+                            <div class="modal-header">
+                                <h3 id="officerDetailTitle">Officer Details</h3>
+                                <button type="button" class="btn-close" onclick="closeOfficerDetailModal()">&times;</button>
+                            </div>
+                            <div class="modal-body" id="officerDetailContent">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeOfficerDetailModal()">Close</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assign Officer Modal -->
+                    <div id="assignOfficerModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <div class="modal-header">
+                                <h3>Assign Officer</h3>
+                                <button type="button" class="btn-close" onclick="closeAssignOfficerModal()">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Select Field Officer</label>
+                                    <select id="assignOfficerSelect" required>
+                                        <option value="">Loading officers...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Set Deadline (hours)</label>
+                                    <input type="number" id="assignDeadlineHours" placeholder="48" min="1" max="720" value="48">
+                                </div>
+                                <div class="form-group">
+                                    <label>Assignment Notes</label>
+                                    <textarea id="assignNotes" placeholder="Any special instructions..." style="height: 80px;"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeAssignOfficerModal()">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="submitAssignOfficer()">Assign</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reassign Officer Modal -->
+                    <div id="reassignOfficerModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <div class="modal-header">
+                                <h3>Reassign Officer</h3>
+                                <button type="button" class="btn-close" onclick="closeReassignModal()">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Current Officer</label>
+                                    <input type="text" id="currentOfficerDisplay" disabled>
+                                </div>
+                                <div class="form-group">
+                                    <label>Reassign to Officer</label>
+                                    <select id="reassignOfficerSelect" required>
+                                        <option value="">Loading officers...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Reason for Reassignment</label>
+                                    <textarea id="reassignReason" placeholder="Why is this being reassigned?" style="height: 80px;"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeReassignModal()">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="submitReassignOfficer()">Reassign</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Escalate Issue Modal -->
+                    <div id="escalateIssueModal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <div class="modal-header">
+                                <h3>🚨 Escalate Issue</h3>
+                                <button type="button" class="btn-close" onclick="closeEscalateModal()">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Escalation Reason</label>
+                                    <select id="escalationReason" required>
+                                        <option value="">Select reason...</option>
+                                        <option value="DELAY">Delay in resolution</option>
+                                        <option value="POOR_HANDLING">Poor handling by officer</option>
+                                        <option value="CITIZEN_COMPLAINT">Citizen complaint</option>
+                                        <option value="RESOURCE_INSUFFICIENT">Insufficient resources</option>
+                                        <option value="OTHER">Other</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Priority Increase</label>
+                                    <select id="escalationPriority">
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                        <option value="CRITICAL">Critical</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Escalation Details</label>
+                                    <textarea id="escalationDetails" placeholder="Detailed explanation..." style="height: 100px;"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeEscalateModal()">Cancel</button>
+                                <button type="button" class="btn btn-danger" onclick="submitEscalateIssue()">Escalate</button>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- ==================== OFFICER PAGES ==================== -->
                     <section id="officer-home" class="page-content hidden">
                         <h2>Field Officer Dashboard</h2>
                         <div class="stats-grid">
-                            <div class="stat-card warning">
+                            <div class="stat-card warning" style="cursor: pointer;" onclick="onFieldOfficerStatClick('PENDING')">
                                 <div class="stat-icon">📋</div>
                                 <div class="stat-label">Pending Tasks</div>
                                 <div class="stat-value" id="offStatPending">0</div>
                             </div>
-                            <div class="stat-card">
+                            <div class="stat-card" style="cursor: pointer;" onclick="onFieldOfficerStatClick('IN_PROGRESS')">
                                 <div class="stat-icon">🔄</div>
                                 <div class="stat-label">In Progress</div>
                                 <div class="stat-value" id="offStatProgress">0</div>
                             </div>
-                            <div class="stat-card resolved">
+                            <div class="stat-card resolved" style="cursor: pointer;" onclick="onFieldOfficerStatClick('COMPLETED')">
                                 <div class="stat-icon">✅</div>
                                 <div class="stat-label">Completed</div>
                                 <div class="stat-value" id="offStatCompleted">0</div>
@@ -469,41 +809,38 @@
                         </div>
                     </section>
 
-                    <section id="officer-update" class="page-content hidden">
-                        <h2>Update Issue Status</h2>
-                        <form class="form-large" onsubmit="handleUpdateStatus(event)">
-                            <div class="form-group">
-                                <label>Select Issue</label>
-                                <select id="updateIssueId" required>
-                                    <option value="">Choose an issue</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>New Status</label>
-                                <select id="updateStatus" required>
-                                    <option value="IN_PROGRESS">🔄 In Progress</option>
-                                    <option value="RESOLVED">✅ Resolved</option>
-                                    <option value="NEED_CONTRACTOR">🏗 Need Contractor</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Remarks</label>
-                                <textarea id="updateRemarks" placeholder="Add your remarks..."></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Update Status</button>
-                        </form>
+                    <section id="officer-reports" class="page-content hidden">
+                        <h2>Reports</h2>
+                        <div class="report-card" style="margin-bottom: 20px;">
+                            <div id="officerReportsSummary">Loading reports...</div>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Issue ID</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="officerReportsTable">
+                                    <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
 
                     <!-- ==================== CONTRACTOR PAGES ==================== -->
                     <section id="contractor-home" class="page-content hidden">
                         <h2>Contractor Dashboard</h2>
                         <div class="stats-grid">
-                            <div class="stat-card warning">
+                            <div class="stat-card warning" style="cursor: pointer;" onclick="onContractorStatClick('ACTIVE')">
                                 <div class="stat-icon">📋</div>
                                 <div class="stat-label">Active Orders</div>
                                 <div class="stat-value" id="conStatActive">0</div>
                             </div>
-                            <div class="stat-card resolved">
+                            <div class="stat-card resolved" style="cursor: pointer;" onclick="onContractorStatClick('COMPLETED')">
                                 <div class="stat-icon">✅</div>
                                 <div class="stat-label">Completed</div>
                                 <div class="stat-value" id="conStatCompleted">0</div>
@@ -531,36 +868,12 @@
                         </div>
                     </section>
 
-                    <section id="contractor-upload" class="page-content hidden">
-                        <h2>Upload Completion Report</h2>
-                        <form class="form-large" onsubmit="handleUploadReport(event)">
-                            <div class="form-group">
-                                <label>Select Work Order</label>
-                                <select id="reportOrderId" required>
-                                    <option value="">Choose an order</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Completion Images</label>
-                                <div class="file-upload multi">
-                                    <input type="file" id="completionImages" accept="image/*" multiple>
-                                    <span>📷 Upload completion photos</span>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label>Completion Report</label>
-                                <textarea id="completionReport" placeholder="Describe the work completed..." required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Submit Report</button>
-                        </form>
-                    </section>
-
                 </main>
             </div>
         </div>
 
     </div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=20260420-19"></script>
 </body>
 </html>

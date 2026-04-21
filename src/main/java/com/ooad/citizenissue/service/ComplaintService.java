@@ -48,9 +48,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class ComplaintService {
 
     private static final String STATUS_REPORTED = "REPORTED";
-    private static final String STATUS_ASSIGNED = "ASSIGNED";
+    private static final String STATUS_VERIFIED = "VERIFIED";
+    private static final String STATUS_ASSIGNED_DEPARTMENT_HEAD = "ASSIGNED_TO_DEPARTMENT_HEAD";
+    private static final String STATUS_ASSIGNED_FIELD_OFFICER = "ASSIGNED_TO_FIELD_OFFICER";
+    private static final String STATUS_ASSIGNED_LEGACY = "ASSIGNED";
+    private static final String STATUS_REJECTED = "REJECTED";
     private static final String STATUS_ESCALATED = "ESCALATED";
     private static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
+    private static final String STATUS_RESOLVED = "RESOLVED";
     private static final String ASSIGNMENT_ACTIVE = "ACTIVE";
     private static final String ASSIGNMENT_REASSIGNED = "REASSIGNED";
     private static final String ASSIGNMENT_COMPLETED = "COMPLETED";
@@ -115,6 +120,7 @@ public class ComplaintService {
         complaint.setAddressText(request.getAddressText());
         complaint.setLatitude(request.getLatitude());
         complaint.setLongitude(request.getLongitude());
+        complaint.setImage(request.getImage());
         complaint.setPriority(normalizePriority(request.getPriority()));
         complaint.setCurrentStatus(STATUS_REPORTED);
         complaint.setReportedAt(LocalDateTime.now());
@@ -171,11 +177,88 @@ public class ComplaintService {
     }
 
     @Transactional
+    public void deleteComplaint(Long complaintId) {
+        Complaint complaint = getComplaintEntityById(complaintId);
+        
+        // Delete all related records first to avoid foreign key constraint violations
+        // Delete status history
+        List<StatusHistory> statusHistories = statusHistoryRepository.findByComplaint(complaint);
+        statusHistoryRepository.deleteAll(statusHistories);
+        
+        // Delete notifications
+        List<Notification> notifications = notificationRepository.findByComplaint(complaint);
+        notificationRepository.deleteAll(notifications);
+        
+        // Now delete the complaint
+        complaintRepository.delete(complaint);
+    }
+
+    @Transactional
+    public ComplaintResponse escalateComplaintByCitizen(Long complaintId, Long citizenId) {
+        Complaint complaint = getComplaintEntityById(complaintId);
+        User citizen = userRepository.findById(citizenId)
+                .orElseThrow(() -> new EntityNotFoundException("Citizen not found: " + citizenId));
+        validateUserHasAnyRole(citizen, ROLE_CITIZEN);
+
+        String oldStatus = complaint.getCurrentStatus();
+        complaint.setCurrentStatus(STATUS_ESCALATED);
+        complaint = complaintRepository.save(complaint);
+        
+        createStatusHistory(complaint, oldStatus, STATUS_ESCALATED, citizen, "Escalated by citizen");
+        createNotification(complaint, citizen, "Your complaint has been escalated to higher authorities");
+        
+        return toResponse(complaint);
+    }
+
+    @Transactional
+    public ComplaintResponse closeComplaintByCitizen(Long complaintId, Long citizenId) {
+        Complaint complaint = getComplaintEntityById(complaintId);
+        User citizen = userRepository.findById(citizenId)
+                .orElseThrow(() -> new EntityNotFoundException("Citizen not found: " + citizenId));
+        validateUserHasAnyRole(citizen, ROLE_CITIZEN);
+
+        if (!STATUS_RESOLVED.equals(complaint.getCurrentStatus())) {
+            throw new IllegalStateException("Only resolved complaints can be closed");
+        }
+
+        complaint.setCurrentStatus("CLOSED");
+        complaint.setClosedAt(LocalDateTime.now());
+        complaint.setClosedBy(citizen);
+        complaint = complaintRepository.save(complaint);
+        
+        createStatusHistory(complaint, STATUS_RESOLVED, "CLOSED", citizen, "Closed by citizen");
+        createNotification(complaint, citizen, "Your complaint has been closed");
+        
+        return toResponse(complaint);
+    }
+
+    @Transactional
+    public ComplaintResponse reopenComplaintByCitizen(Long complaintId, Long citizenId, String reason) {
+        Complaint complaint = getComplaintEntityById(complaintId);
+        User citizen = userRepository.findById(citizenId)
+                .orElseThrow(() -> new EntityNotFoundException("Citizen not found: " + citizenId));
+        validateUserHasAnyRole(citizen, ROLE_CITIZEN);
+
+        if (!"CLOSED".equals(complaint.getCurrentStatus())) {
+            throw new IllegalStateException("Only closed complaints can be reopened");
+        }
+
+        String oldStatus = complaint.getCurrentStatus();
+        complaint.setCurrentStatus(STATUS_REPORTED);
+        complaint = complaintRepository.save(complaint);
+        
+        createStatusHistory(complaint, oldStatus, STATUS_REPORTED, citizen, "Reopened by citizen: " + reason);
+        createNotification(complaint, citizen, "Your complaint has been reopened and will be reviewed again");
+        
+        return toResponse(complaint);
+    }
+
+    @Transactional
     public ComplaintResponse updateComplaintStatus(Long complaintId, UpdateComplaintStatusRequest request) {
         Complaint complaint = getComplaintEntityById(complaintId);
         User changedBy = userRepository.findById(request.getChangedByUserId())
                 .orElseThrow(() -> new EntityNotFoundException("User not found: " + request.getChangedByUserId()));
-        validateUserHasAnyRole(changedBy, ROLE_ADMIN, ROLE_DEPARTMENT_HEAD);
+        validateUserHasAnyRole(changedBy, ROLE_ADMIN, ROLE_DEPARTMENT_HEAD, ROLE_FIELD_OFFICER, ROLE_CONTRACTOR);
 
         String oldStatus = complaint.getCurrentStatus();
         String newStatus = normalizeStatus(request.getNewStatus());
@@ -190,6 +273,7 @@ public class ComplaintService {
         }
         if ("RESOLVED".equals(newStatus)) {
             complaint.setResolvedAt(now);
+            complaint.setResolvedBy(changedBy);
         }
         if ("CLOSED".equals(newStatus)) {
             complaint.setClosedAt(now);
@@ -204,13 +288,38 @@ public class ComplaintService {
     }
 
     @Transactional
+    public ComplaintResponse assignSupervisor(Long complaintId, Long supervisorUserId, Long assignedByUserId) {
+        Complaint complaint = getComplaintEntityById(complaintId);
+        User supervisor = userRepository.findById(supervisorUserId)
+            .orElseThrow(() -> new EntityNotFoundException("Department Head not found: " + supervisorUserId));
+        User assignedBy = userRepository.findById(assignedByUserId)
+                .orElseThrow(() -> new EntityNotFoundException("Assigner not found: " + assignedByUserId));
+
+        String oldStatus = complaint.getCurrentStatus();
+
+        // Set the department head as assignee for this complaint.
+        complaint.setAssignedBy(supervisor);
+        
+        // Stage 1: Admin assigns to Department Head.
+        if (STATUS_VERIFIED.equals(oldStatus)) {
+            complaint.setCurrentStatus(STATUS_ASSIGNED_DEPARTMENT_HEAD);
+        }
+        
+        Complaint saved = complaintRepository.save(complaint);
+        createStatusHistory(complaint, oldStatus, STATUS_ASSIGNED_DEPARTMENT_HEAD, assignedBy, "Assigned to department head");
+        createNotification(complaint, supervisor, "Issue #" + complaintId + " assigned to you as Department Head");
+
+        return toResponse(saved);
+    }
+
+    @Transactional
     public AssignmentResponse createAssignment(Long complaintId, CreateAssignmentRequest request) {
         Complaint complaint = getComplaintEntityById(complaintId);
         User assignedTo = userRepository.findById(request.getAssignedToUserId())
                 .orElseThrow(() -> new EntityNotFoundException("Assigned user not found: " + request.getAssignedToUserId()));
         User assignedBy = userRepository.findById(request.getAssignedByUserId())
                 .orElseThrow(() -> new EntityNotFoundException("Assigner not found: " + request.getAssignedByUserId()));
-        validateUserHasAnyRole(assignedBy, ROLE_ADMIN, ROLE_DEPARTMENT_HEAD);
+        validateUserHasAnyRole(assignedBy, ROLE_ADMIN, ROLE_DEPARTMENT_HEAD, ROLE_FIELD_OFFICER);
 
         String assignedRole = assignedTo.getRole().getRoleName();
         if (!ROLE_FIELD_OFFICER.equals(assignedRole) && !ROLE_CONTRACTOR.equals(assignedRole)) {
@@ -234,16 +343,32 @@ public class ComplaintService {
         assignment.setAssignedAt(LocalDateTime.now());
         assignment = assignmentRepository.save(assignment);
 
+        String targetStatus;
+        String assignedByRole = assignedBy.getRole().getRoleName();
+        if (ROLE_FIELD_OFFICER.equals(assignedRole)) {
+            // Stage 2: Department Head/Admin assigns to Field Officer.
+            if (!ROLE_DEPARTMENT_HEAD.equals(assignedByRole) && !ROLE_ADMIN.equals(assignedByRole)) {
+                throw new IllegalArgumentException("Only Admin or Department Head can assign to Field Officer");
+            }
+            targetStatus = STATUS_ASSIGNED_FIELD_OFFICER;
+        } else {
+            // Stage 3: Field Officer assigns to Contractor; work enters IN_PROGRESS stage.
+            if (!ROLE_FIELD_OFFICER.equals(assignedByRole)) {
+                throw new IllegalArgumentException("Only Field Officer can assign to Contractor");
+            }
+            targetStatus = STATUS_IN_PROGRESS;
+        }
+
         String oldStatus = complaint.getCurrentStatus();
-        if (!STATUS_ASSIGNED.equals(oldStatus)) {
-            validateStatusTransition(oldStatus, STATUS_ASSIGNED);
-            complaint.setCurrentStatus(STATUS_ASSIGNED);
+        if (!targetStatus.equals(oldStatus)) {
+            validateStatusTransition(oldStatus, targetStatus);
+            complaint.setCurrentStatus(targetStatus);
             complaint.setAssignedBy(assignedBy);
             complaintRepository.save(complaint);
             createStatusHistory(
                     complaint,
                     oldStatus,
-                    STATUS_ASSIGNED,
+                    targetStatus,
                     assignedBy,
                     "Complaint assigned to " + assignedRole);
         }
@@ -292,7 +417,7 @@ public class ComplaintService {
         assignment = assignmentRepository.save(assignment);
 
         String oldStatus = complaint.getCurrentStatus();
-        if (STATUS_ASSIGNED.equals(oldStatus)) {
+        if (STATUS_ASSIGNED_FIELD_OFFICER.equals(oldStatus) || STATUS_ASSIGNED_LEGACY.equals(oldStatus)) {
             validateStatusTransition(oldStatus, STATUS_IN_PROGRESS);
             complaint.setCurrentStatus(STATUS_IN_PROGRESS);
             complaintRepository.save(complaint);
@@ -368,13 +493,13 @@ public class ComplaintService {
 
         String oldStatus = complaint.getCurrentStatus();
         if (STATUS_ESCALATED.equals(oldStatus)) {
-            validateStatusTransition(oldStatus, STATUS_ASSIGNED);
-            complaint.setCurrentStatus(STATUS_ASSIGNED);
+            validateStatusTransition(oldStatus, STATUS_ASSIGNED_DEPARTMENT_HEAD);
+            complaint.setCurrentStatus(STATUS_ASSIGNED_DEPARTMENT_HEAD);
             complaintRepository.save(complaint);
             createStatusHistory(
                     complaint,
                     oldStatus,
-                    STATUS_ASSIGNED,
+                STATUS_ASSIGNED_DEPARTMENT_HEAD,
                     resolvedBy,
                     request.getRemarks() == null ? "Escalation resolved and complaint reassigned" : request.getRemarks());
         }
@@ -445,7 +570,9 @@ public class ComplaintService {
 
         if (request.getWorkPercent() != null && request.getWorkPercent() > 0) {
             String oldStatus = complaint.getCurrentStatus();
-            if (STATUS_ASSIGNED.equals(oldStatus) || STATUS_ESCALATED.equals(oldStatus)) {
+                if (STATUS_ASSIGNED_FIELD_OFFICER.equals(oldStatus)
+                    || STATUS_ASSIGNED_LEGACY.equals(oldStatus)
+                    || STATUS_ESCALATED.equals(oldStatus)) {
                 validateStatusTransition(oldStatus, STATUS_IN_PROGRESS);
                 complaint.setCurrentStatus(STATUS_IN_PROGRESS);
                 complaintRepository.save(complaint);
@@ -529,12 +656,16 @@ public class ComplaintService {
 
         String current = oldStatus.toUpperCase(Locale.ROOT);
         Map<String, List<String>> allowedTransitions = new HashMap<>();
-        allowedTransitions.put("REPORTED", List.of("VERIFIED", "ESCALATED"));
-        allowedTransitions.put("VERIFIED", List.of("ASSIGNED", "ESCALATED"));
-        allowedTransitions.put("ASSIGNED", List.of("IN_PROGRESS", "ESCALATED"));
+        allowedTransitions.put("REPORTED", List.of("VERIFIED", "ESCALATED", STATUS_REJECTED));
+        allowedTransitions.put("VERIFIED", List.of(STATUS_ASSIGNED_DEPARTMENT_HEAD, "ESCALATED", STATUS_REJECTED));
+        allowedTransitions.put(STATUS_REJECTED, List.of("VERIFIED", "ESCALATED"));
+        allowedTransitions.put(STATUS_ASSIGNED_DEPARTMENT_HEAD, List.of(STATUS_ASSIGNED_FIELD_OFFICER, "ESCALATED"));
+        allowedTransitions.put(STATUS_ASSIGNED_FIELD_OFFICER, List.of("IN_PROGRESS", "ESCALATED"));
+        // Backward compatibility for existing rows with legacy ASSIGNED state.
+        allowedTransitions.put(STATUS_ASSIGNED_LEGACY, List.of(STATUS_ASSIGNED_FIELD_OFFICER, "IN_PROGRESS", "ESCALATED"));
         allowedTransitions.put("IN_PROGRESS", List.of("RESOLVED", "ESCALATED"));
         allowedTransitions.put("RESOLVED", List.of("CLOSED", "ESCALATED"));
-        allowedTransitions.put("ESCALATED", List.of("ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED"));
+        allowedTransitions.put("ESCALATED", List.of(STATUS_ASSIGNED_DEPARTMENT_HEAD, STATUS_ASSIGNED_FIELD_OFFICER, "IN_PROGRESS", "RESOLVED", "CLOSED"));
         allowedTransitions.put("CLOSED", List.of());
 
         List<String> allowed = allowedTransitions.get(current);
@@ -590,8 +721,13 @@ public class ComplaintService {
         response.setAddressText(complaint.getAddressText());
         response.setLatitude(complaint.getLatitude());
         response.setLongitude(complaint.getLongitude());
+        response.setImage(complaint.getImage());
         response.setPriority(complaint.getPriority());
         response.setCurrentStatus(complaint.getCurrentStatus());
+        if (complaint.getAssignedBy() != null) {
+            response.setAssignedBy(complaint.getAssignedBy().getUserId());
+            response.setAssignedByName(complaint.getAssignedBy().getFullName());
+        }
         response.setReportedAt(complaint.getReportedAt());
         response.setVerifiedAt(complaint.getVerifiedAt());
         response.setResolvedAt(complaint.getResolvedAt());

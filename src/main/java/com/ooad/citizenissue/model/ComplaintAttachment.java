@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Lob;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,7 +25,8 @@ public class ComplaintAttachment {
     @JoinColumn(name = "complaint_id", nullable = false)
     private Complaint complaint;
 
-    @Column(name = "file_url", nullable = false)
+    @Lob
+    @Column(name = "file_url", nullable = false, columnDefinition = "LONGTEXT")
     private String fileUrl;
 
     @Column(name = "file_type")
